@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Space Explorer</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", Arial, sans-serif;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: #03040f;
+      color: white;
+      overflow-x: hidden;
+    }
+
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: #02030a;
+      display: grid;
+      place-items: center;
+      z-index: 9999;
+      transition: .6s;
+    }
+
+    .loader-box {
+      text-align: center;
+    }
+
+    .loader-planet {
+      width: 85px;
+      height: 85px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #7b2cff, #00d4ff);
+      box-shadow: 0 0 50px #7b2cff;
+      margin: 0 auto 20px;
+      animation: pulse 1s infinite alternate;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(123,44,255,.35), transparent 30%),
+        radial-gradient(circle at 80% 10%, rgba(0,212,255,.25), transparent 28%),
+        radial-gradient(circle at 50% 90%, rgba(255,0,150,.18), transparent 35%),
+        #03040f;
+      z-index: -3;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(white 1px, transparent 1px),
+        radial-gradient(white 1px, transparent 1px);
+      background-size: 70px 70px, 130px 130px;
+      opacity: .22;
+      animation: stars 55s linear infinite;
+      z-index: -2;
+    }
+
+    nav {
+      position: fixed;
+      top: 0;
+      width: 100%;
+      padding: 18px 8%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(3,4,15,.65);
+      backdrop-filter: blur(18px);
+      z-index: 50;
+      border-bottom: 1px solid rgba(255,255,255,.12);
+    }
+
+    .logo {
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-shadow: 0 0 18px #7b2cff;
+    }
+
+    .menu a {
+      color: white;
+      text-decoration: none;
+      margin-left: 18px;
+      font-weight: 600;
+      opacity: .85;
+    }
+
+    .menu a:hover {
+      color: #00d4ff;
+    }
+
+    .hamburger {
+      display: none;
+      font-size: 30px;
+      cursor: pointer;
+    }
+
+    header {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      align-items: center;
+      gap: 40px;
+      padding: 120px 10% 60px;
+    }
+
+    .hero h1 {
+      font-size: clamp(48px, 8vw, 105px);
+      line-height: .9;
+      margin-bottom: 24px;
+      background: linear-gradient(90deg, white, #a8eaff, #b68cff);
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      font-size: 22px;
+      color: #d6d8ff;
+      max-width: 650px;
+      margin-bottom: 30px;
+    }
+
+    .tag {
+      display: inline-block;
+      margin-bottom: 22px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.18);
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 15px 34px;
+      border-radius: 999px;
+      color: white;
+      text-decoration: none;
+      font-weight: 800;
+      background: linear-gradient(135deg, #7b2cff, #00d4ff);
+      box-shadow: 0 0 30px rgba(0,212,255,.45);
+      transition: .3s;
+    }
+
+    .btn:hover {
+      transform: translateY(-4px) scale(1.05);
+    }
+
+    .solar {
+      height: 480px;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .sun {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff7a8, #ff9d00, #ff3c00);
+      box-shadow: 0 0 60px #ff9d00, 0 0 110px #ff3c00;
+      animation: pulse 2.5s infinite alternate;
+    }
+
+    .orbit {
+      position: absolute;
+      border: 1px solid rgba(255,255,255,.15);
+      border-radius: 50%;
+      animation: spin linear infinite;
+    }
+
+    .orbit span {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #00d4ff;
+      box-shadow: 0 0 20px #00d4ff;
+    }
+
+    .o1 { width: 210px; height: 210px; animation-duration: 8s; }
+    .o2 { width: 310px; height: 310px; animation-duration: 13s; }
+    .o3 { width: 420px; height: 420px; animation-duration: 20s; }
+
+    .o2 span { background: #b68cff; box-shadow: 0 0 20px #b68cff; }
+    .o3 span { background: #ff5fd7; box-shadow: 0 0 20px #ff5fd7; }
+
+    section {
+      padding: 90px 10%;
+    }
+
+    h2 {
+      text-align: center;
+      font-size: clamp(34px, 5vw, 58px);
+      margin-bottom: 45px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 26px;
+    }
+
+    .card {
+      padding: 30px;
+      border-radius: 26px;
+      background: linear-gradient(145deg, rgba(255,255,255,.12), rgba(255,255,255,.04));
+      border: 1px solid rgba(255,255,255,.14);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 60px rgba(0,0,0,.25);
+      transition: .35s;
+      cursor: pointer;
+    }
+
+    .card:hover {
+      transform: translateY(-12px);
+      border-color: #00d4ff;
+      box-shadow: 0 0 40px rgba(0,212,255,.35);
+    }
+
+    .emoji {
+      font-size: 54px;
+      margin-bottom: 16px;
+      display: inline-block;
+      filter: drop-shadow(0 0 18px #7b2cff);
+    }
+
+    .tap {
+      margin-top: 18px;
+      font-size: 14px;
+      color: #00d4ff;
+      font-weight: 700;
+    }
+
+    .card p {
+      color: #d6d8ff;
+      line-height: 1.6;
+    }
+
+    .popup, .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(0,0,0,.92);
+      align-items: center;
+      justify-content: center;
+      padding: 25px;
+    }
+
+    .popup-content {
+      width: min(950px, 95%);
+      background: linear-gradient(145deg, rgba(20,25,60,.97), rgba(5,8,22,.98));
+      border: 1px solid rgba(0,212,255,.35);
+      border-radius: 30px;
+      padding: 30px;
+      box-shadow: 0 0 70px rgba(123,44,255,.7);
+      position: relative;
+      animation: zoom .3s ease;
+      display: grid;
+      grid-template-columns: .9fr 1.1fr;
+      gap: 25px;
+    }
+
+    .popup-content img {
+      width: 100%;
+      height: 360px;
+      object-fit: contain;
+      border-radius: 22px;
+      background: #02030a;
+      padding: 18px;
+      box-shadow: 0 0 30px rgba(0,212,255,.35);
+    }
+
+    .popup-info h2 {
+      text-align: left;
+      margin-bottom: 15px;
+      font-size: 42px;
+    }
+
+    .popup-info p {
+      color: #d6d8ff;
+      line-height: 1.6;
+      margin-bottom: 18px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .stat {
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.12);
+      padding: 14px;
+      border-radius: 16px;
+    }
+
+    .stat b {
+      display: block;
+      color: #00d4ff;
+      margin-bottom: 5px;
+    }
+
+    .close {
+      position: absolute;
+      top: 18px;
+      right: 28px;
+      font-size: 42px;
+      cursor: pointer;
+      z-index: 5;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+
+    .photo {
+      position: relative;
+      overflow: hidden;
+      border-radius: 24px;
+      cursor: pointer;
+      min-height: 260px;
+      border: 1px solid rgba(255,255,255,.14);
+    }
+
+    .photo:nth-child(1) {
+      grid-column: span 2;
+      grid-row: span 2;
+    }
+
+    .photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: .45s;
+    }
+
+    .photo:hover img {
+      transform: scale(1.12);
+      filter: brightness(.75);
+    }
+
+    .photo span {
+      position: absolute;
+      left: 18px;
+      bottom: 18px;
+      font-weight: 900;
+      font-size: 22px;
+      text-shadow: 0 0 18px black;
+    }
+
+    .lightbox img {
+      max-width: 92%;
+      max-height: 86vh;
+      border-radius: 22px;
+      box-shadow: 0 0 70px #7b2cff;
+      animation: zoom .3s ease;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(45px);
+      transition: .8s;
+    }
+
+    .reveal.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer {
+      padding: 35px;
+      text-align: center;
+      color: #aaa;
+      border-top: 1px solid rgba(255,255,255,.12);
+    }
+
+    @keyframes stars {
+      to { background-position: 1000px 1000px, -1000px 700px; }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulse {
+      to { transform: scale(1.08); }
+    }
+
+    @keyframes zoom {
+      from { transform: scale(.6); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    @media (max-width: 850px) {
+      nav {
+        padding: 15px 6%;
+      }
+
+      .hamburger {
+        display: block;
+      }
+
+      .menu {
+        position: absolute;
+        top: 65px;
+        left: 6%;
+        right: 6%;
+        background: rgba(5,8,22,.95);
+        border: 1px solid rgba(255,255,255,.12);
+        border-radius: 20px;
+        padding: 15px;
+        display: none;
+        flex-direction: column;
+        text-align: center;
+      }
+
+      .menu.active {
+        display: flex;
+      }
+
+      .menu a {
+        margin: 12px 0;
+      }
+
+      header {
+        grid-template-columns: 1fr;
+        text-align: center;
+        padding: 120px 6% 50px;
+      }
+
+      .hero p {
+        font-size: 18px;
+      }
+
+      .solar {
+        height: 330px;
+      }
+
+      .sun {
+        width: 90px;
+        height: 90px;
+      }
+
+      .o1 { width: 160px; height: 160px; }
+      .o2 { width: 230px; height: 230px; }
+      .o3 { width: 300px; height: 300px; }
+
+      section {
+        padding: 65px 6%;
+      }
+
+      .gallery {
+        grid-template-columns: 1fr;
+      }
+
+      .photo:nth-child(1) {
+        grid-column: span 1;
+        grid-row: span 1;
+      }
+
+      .popup-content {
+        grid-template-columns: 1fr;
+        padding: 22px;
+        max-height: 90vh;
+        overflow-y: auto;
+      }
+
+      .popup-content img {
+        height: 240px;
+      }
+
+      .popup-info h2 {
+        font-size: 32px;
+      }
+
+      .stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="loader">
+    <div class="loader-box">
+      <div class="loader-planet"></div>
+      <h2>Loading Universe...</h2>
+    </div>
+  </div>
+
+  <nav>
+    <div class="logo">🚀 SPACE EXPLORER</div>
+    <div class="hamburger" onclick="toggleMenu()">☰</div>
+    <div class="menu" id="menu">
+      <a href="#planety">Planéty</a>
+      <a href="#fakty">Fakty</a>
+      <a href="#misie">Misie</a>
+      <a href="#galeria">Galéria</a>
+    </div>
+  </nav>
+
+  <header>
+    <div class="hero">
+      <span class="tag">🌌 Galactic Web Experience</span>
+      <h1>Explore The Universe</h1>
+      <p>Vesmír, planéty, misie a tajomstvá galaxie v jednom modernom sci-fi webe.</p>
+      <a href="#planety" class="btn">Začať objavovať</a>
+    </div>
+
+    <div class="solar">
+      <div class="sun"></div>
+      <div class="orbit o1"><span></span></div>
+      <div class="orbit o2"><span></span></div>
+      <div class="orbit o3"><span></span></div>
+    </div>
+  </header>
+
+  <section id="planety" class="reveal">
+    <h2>Planéty</h2>
+
+    <div class="grid">
+
+      <div class="card planet-card"
+        data-name="Merkúr"
+        data-img="https://commons.wikimedia.org/wiki/Special:FilePath/Mercury_in_true_color.jpg"
+        data-text="Merkúr je najmenšia planéta Slnečnej sústavy a je najbližšie k Slnku."
+        data-distance="57,9 mil. km"
+        data-temp="-180°C až 430°C"
+        data-moons="0"
+        data-diameter="4 879 km">
+        <div class="emoji">☿️</div>
+        <h3>Merkúr</h3>
+        <p>Najbližšia planéta k Slnku.</p>
+        <div class="tap">Klikni pre viac info</div>
+      </div>
+
+      <div class="card planet-card"
+        data-name="Venuša"
+        data-img="https://commons.wikimedia.org/wiki/Special:FilePath/Venus-real_color.jpg"
+        data-text="Venuša je najhorúcejšia planéta Slnečnej sústavy. Má hustú atmosféru a extrémny tlak."
+        data-distance="108,2 mil. km"
+        data-temp="približne 465°C"
+        data-moons="0"
+        data-diameter="12 104 km">
+        <div class="emoji">♀️</div>
+        <h3>Venuša</h3>
+        <p>Najhorúcejšia planéta.</p>
+        <div class="tap">Klikni pre viac info</div>
+      </div>
+
+      <div class="card planet-card"
+        data-name="Zem"
+        data-img="https://commons.wikimedia.org/wiki/Special:FilePath/The_Blue_Marble_(remastered).jpg"
+        data-text="Zem je naša domovská planéta a zatiaľ jediné známe miesto vo vesmíre so životom."
+        data-distance="149,6 mil. km"
+        data-temp="približne 15°C"
+        data-moons="1"
+        data-diameter="12 742 km">
+        <div class="emoji">🌍</div>
+        <h3>Zem</h3>
+        <p>Naša modrá planéta.</p>
+        <div class="tap">Klikni pre viac info</div>
+      </div>
+
+      <div class="card planet-card"
+        data-name="Mars"
+        data-img="https://commons.wikimedia.org/wiki/Special:FilePath/OSIRIS_Mars_true_color.jpg"
+        data-text="Mars sa nazýva červená planéta. Vedci ho skúmajú, pretože tam kedysi mohla byť voda."
+        data-distance="227,9 mil. km"
+        data-temp="-125°C až 20°C"
+        data-moons="2"
+        data-diameter="6 779 km">
+        <div class="emoji">🔴</div>
+        <h3>Mars</h3>
+        <p>Červená planéta.</p>
+        <div class="tap">Klikni pre viac info</div>
+      </div>
+
+      <div class="card planet-card"
+        data-name="Jupiter"
+        data-img="https://commons.wikimedia.org/wiki/Special:FilePath/Jupiter_by_Cassini-Huygens.jpg"
+        data-text="Jupiter je najväčšia planéta Slnečnej sústavy. Má obrovskú búrku známu ako Veľká červená škvrna."
+        data-distance="778,5 mil. km"
+        data-temp="približne -110°C"
+        data-moons="95+"
+        data-diameter="139 820 km">
+        <div class="emoji">🟠</div>
+        <h3>Jupiter</h3>
+        <p>Najväčšia planéta.</p>
+        <div class="tap">Klikni pre viac info</div>
+      </div>
+
+      <div class="card planet-card"
+        data-name="Saturn"
+        data-img="https://commons.wikimedia.org/wiki/Special:FilePath/Saturn_during_Equinox.jpg"
+        data-text="Saturn je známy svojimi nádhernými prstencami, ktoré sú tvorené ľadom, prachom a kameňmi."
+        data-distance="1,43 mld. km"
+        data-temp="približne -140°C"
+        data-moons="140+"
+        data-diameter="116 460 km">
+        <div class="emoji">🪐</div>
+        <h3>Saturn</h3>
+        <p>Planéta s prstencami.</p>
+        <div class="tap">Klikni pre viac info</div>
+      </div>
+
+      <div class="card planet-card"
+        data-name="Urán"
+        data-img="https://commons.wikimedia.org/wiki/Special:FilePath/Uranus2.jpg"
+        data-text="Urán je ľadový obor. Zaujímavý je tým, že sa otáča akoby naboku."
+        data-distance="2,87 mld. km"
+        data-temp="približne -195°C"
+        data-moons="27"
+        data-diameter="50 724 km">
+        <div class="emoji">🔵</div>
+        <h3>Urán</h3>
+        <p>Ľadový obor.</p>
+        <div class="tap">Klikni pre viac info</div>
+      </div>
+
+      <div class="card planet-card"
+        data-name="Neptún"
+        data-img="https://commons.wikimedia.org/wiki/Special:FilePath/Neptune_Full.jpg"
+        data-text="Neptún je najvzdialenejšia planéta od Slnka. Má veľmi silné vetry a tmavomodrú farbu."
+        data-distance="4,5 mld. km"
+        data-temp="približne -200°C"
+        data-moons="14"
+        data-diameter="49 244 km">
+        <div class="emoji">🔷</div>
+        <h3>Neptún</h3>
+        <p>Najvzdialenejšia planéta.</p>
+        <div class="tap">Klikni pre viac info</div>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="fakty" class="reveal">
+    <h2>Fun Facts</h2>
+
+    <div class="grid">
+      <div class="card info-card" data-title="Čierne diery" data-emoji="🕳️" data-text="Čierne diery majú tak silnú gravitáciu, že z nich neunikne ani svetlo." data-one="Gravitácia: extrémna" data-two="Svetlo: neunikne" data-three="Vznik: kolaps hviezdy" data-four="Mystery level: 100/10">
+        <div class="emoji">🕳️</div>
+        <h3>Čierne diery</h3>
+        <p>Neunikne z nich ani svetlo.</p>
+        <div class="tap">Klikni pre viac info</div>
+      </div>
+
+      <div class="card info-card" data-title="Slnko" data-emoji="⭐" data-text="Slnko je hviezda v strede Slnečnej sústavy. Bez neho by na Zemi nebol život." data-one="Typ: hviezda" data-two="Vek: 4,6 mld. rokov" data-three="Povrch: cca 5 500°C" data-four="Hmotnosť: 99 % sústavy">
+        <div class="emoji">⭐</div>
+        <h3>Slnko</h3>
+        <p>Tvorí väčšinu hmotnosti sústavy.</p>
+        <div class="tap">Klikni pre viac info</div>
+      </div>
+
+      <div class="card info-card" data-title="Vesmír" data-emoji="🌌" data-text="Vesmír obsahuje galaxie, hviezdy, planéty, hmloviny a stále sa rozpína." data-one="Vek: 13,8 mld. rokov" data-two="Obsahuje: galaxie" data-three="Rozpína sa: áno" data-four="Veľkosť: insane">
+        <div class="emoji">🌌</div>
+        <h3>Vesmír</h3>
+        <p>Starší než všetky naše problémy.</p>
+        <div class="tap">Klikni pre viac info</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="misie" class="reveal">
+    <h2>Vesmírne misie</h2>
+
+    <div class="grid">
+      <div class="card info-card" data-title="Apollo 11" data-emoji="🌕" data-text="Apollo 11 bola misia, pri ktorej ľudia prvýkrát pristáli na Mesiaci." data-one="Rok: 1969" data-two="Cieľ: Mesiac" data-three="Posádka: 3 astronauti" data-four="Význam: prvé pristátie">
+        <div class="emoji">🌕</div>
+        <h3>Apollo 11</h3>
+        <p>Prvé pristátie človeka na Mesiaci.</p>
+        <div class="tap">Klikni pre viac info</div>
+      </div>
+
+      <div class="card info-card" data-title="Voyager 1" data-emoji="🛰️" data-text="Voyager 1 je sonda, ktorá sa dostala najďalej zo všetkých ľudských objektov." data-one="Štart: 1977" data-two="Typ: sonda" data-three="Stav: komunikuje" data-four="Rekord: najďalej od Zeme">
+        <div class="emoji">🛰️</div>
+        <h3>Voyager 1</h3>
+        <p>Najvzdialenejší ľudský objekt.</p>
+        <div class="tap">Klikni pre viac info</div>
+      </div>
+
+      <div class="card info-card" data-title="Perseverance" data-emoji="🤖" data-text="Perseverance je rover, ktorý skúma povrch Marsu a hľadá stopy dávneho života." data-one="Pristátie: 2021" data-two="Planéta: Mars" data-three="Typ: rover" data-four="Úloha: hľadanie života">
+        <div class="emoji">🤖</div>
+        <h3>Perseverance</h3>
+        <p>Robotické vozidlo na Marse.</p>
+        <div class="tap">Klikni pre viac info</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="galeria" class="reveal">
+    <h2>Galéria</h2>
+
+    <div class="gallery">
+      <div class="photo"><img src="https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1200&q=80"><span>Galaxia</span></div>
+      <div class="photo"><img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80"><span>Zem</span></div>
+      <div class="photo"><img src="https://images.unsplash.com/photo-1517976487492-5750f3195933?auto=format&fit=crop&w=1200&q=80"><span>Raketa</span></div>
+      <div class="photo"><img src="https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=1200&q=80"><span>Deep Space</span></div>
+    </div>
+  </section>
+
+  <div class="popup" id="planetPopup">
+    <div class="popup-content">
+      <span class="close" onclick="closePlanetPopup()">&times;</span>
+      <img id="popupImg" src="">
+      <div class="popup-info">
+        <h2 id="popupName"></h2>
+        <p id="popupText"></p>
+        <div class="stats">
+          <div class="stat"><b>Vzdialenosť od Slnka</b><span id="popupDistance"></span></div>
+          <div class="stat"><b>Teplota</b><span id="popupTemp"></span></div>
+          <div class="stat"><b>Počet mesiacov</b><span id="popupMoons"></span></div>
+          <div class="stat"><b>Priemer</b><span id="popupDiameter"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="popup" id="infoPopup">
+    <div class="popup-content">
+      <span class="close" onclick="closeInfoPopup()">&times;</span>
+      <div class="popup-info">
+        <h2 id="infoTitle"></h2>
+        <p id="infoText"></p>
+        <div class="stats">
+          <div class="stat"><b>Info 1</b><span id="infoOne"></span></div>
+          <div class="stat"><b>Info 2</b><span id="infoTwo"></span></div>
+          <div class="stat"><b>Info 3</b><span id="infoThree"></span></div>
+          <div class="stat"><b>Info 4</b><span id="infoFour"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lightbox" id="lightbox">
+    <span class="close" onclick="closeLightbox()">&times;</span>
+    <img id="lightbox-img">
+  </div>
+
+  <footer>
+    <p>© 2026 Space Explorer | All rights reserved</p>
+  </footer>
+
+  <script>
+    window.addEventListener("load", () => {
+      setTimeout(() => {
+        document.getElementById("loader").style.opacity = "0";
+        setTimeout(() => {
+          document.getElementById("loader").style.display = "none";
+        }, 600);
+      }, 800);
+    });
+
+    function toggleMenu() {
+      document.getElementById("menu").classList.toggle("active");
+    }
+
+    const planetCards = document.querySelectorAll(".planet-card");
+    const planetPopup = document.getElementById("planetPopup");
+
+    planetCards.forEach(card => {
+      card.addEventListener("click", () => {
+        document.getElementById("popupName").textContent = card.dataset.name;
+        document.getElementById("popupImg").src = card.dataset.img;
+        document.getElementById("popupText").textContent = card.dataset.text;
+        document.getElementById("popupDistance").textContent = card.dataset.distance;
+        document.getElementById("popupTemp").textContent = card.dataset.temp;
+        document.getElementById("popupMoons").textContent = card.dataset.moons;
+        document.getElementById("popupDiameter").textContent = card.dataset.diameter;
+        planetPopup.style.display = "flex";
+      });
+    });
+
+    function closePlanetPopup() {
+      planetPopup.style.display = "none";
+    }
+
+    planetPopup.addEventListener("click", e => {
+      if (e.target === planetPopup) closePlanetPopup();
+    });
+
+    const infoCards = document.querySelectorAll(".info-card");
+    const infoPopup = document.getElementById("infoPopup");
+
+    infoCards.forEach(card => {
+      card.addEventListener("click", () => {
+        document.getElementById("infoTitle").textContent = card.dataset.emoji + " " + card.dataset.title;
+        document.getElementById("infoText").textContent = card.dataset.text;
+        document.getElementById("infoOne").textContent = card.dataset.one;
+        document.getElementById("infoTwo").textContent = card.dataset.two;
+        document.getElementById("infoThree").textContent = card.dataset.three;
+        document.getElementById("infoFour").textContent = card.dataset.four;
+        infoPopup.style.display = "flex";
+      });
+    });
+
+    function closeInfoPopup() {
+      infoPopup.style.display = "none";
+    }
+
+    infoPopup.addEventListener("click", e => {
+      if (e.target === infoPopup) closeInfoPopup();
+    });
+
+    const photos = document.querySelectorAll(".photo img");
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightbox-img");
+
+    photos.forEach(img => {
+      img.addEventListener("click", () => {
+        lightbox.style.display = "flex";
+        lightboxImg.src = img.src;
+      });
+    });
+
+    function closeLightbox() {
+      lightbox.style.display = "none";
+    }
+
+    lightbox.addEventListener("click", e => {
+      if (e.target === lightbox) closeLightbox();
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        closeLightbox();
+        closePlanetPopup();
+        closeInfoPopup();
+      }
+    });
+
+    const reveals = document.querySelectorAll(".reveal");
+
+    function revealOnScroll() {
+      reveals.forEach(section => {
+        const top = section.getBoundingClientRect().top;
+        if (top < window.innerHeight - 120) {
+          section.classList.add("active");
+        }
+      });
+    }
+
+    window.addEventListener("scroll", revealOnScroll);
+    revealOnScroll();
+  </script>
+
+</body>
+</html>
